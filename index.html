@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox Football Squad Builder</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            background: linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px;
+            position: relative;
+        }
+
+        .header-rating {
+            text-align: center;
+            font-size: 32px;
+            font-weight: 900;
+            text-shadow: 2px 2px 0px #000;
+            color: #fff;
+            margin-top: 5px;
+        }
+
+        .football-pitch {
+            background: rgba(46, 139, 87, 0.9);
+            border: 4px solid #fff;
+            border-radius: 12px;
+            flex-grow: 1;
+            margin: 10px 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 10px 5px;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+        }
+
+        .pitch-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            z-index: 2;
+        }
+
+        .slot {
+            width: 76px;
+            height: 98px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 13px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .card-empty {
+            background: rgba(0, 0, 0, 0.4);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        /* Indikator slot yang sedang dipilih untuk di-roll */
+        .slot-selected {
+            border: 3px solid #ffeb3b !important;
+            box-shadow: 0 0 15px #ffeb3b;
+            transform: scale(1.05);
+        }
+
+        .player-card {
+            background: #111;
+            border: 3px solid #ccc;
+            color: #fff;
+            overflow: hidden;
+            cursor: default;
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 2px 4px;
+            font-size: 10px;
+            line-height: 1;
+        }
+
+        .card-rating { font-weight: 900; }
+        .card-pos-flag { display: flex; align-items: center; gap: 1px; }
+
+        .card-avatar {
+            width: 32px;
+            height: 32px;
+            background: #2b2b2b;
+            border-radius: 4px;
+            margin: 2px 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        .roblox-head {
+            width: 16px;
+            height: 16px;
+            background: #ffdbac;
+            border-radius: 3px;
+            position: relative;
+            margin-bottom: 2px;
+        }
+        .roblox-head::before {
+            content: '• •';
+            position: absolute;
+            top: 1px;
+            left: 3px;
+            font-size: 8px;
+            color: #000;
+            letter-spacing: 1px;
+        }
+
+        .card-name {
+            width: 100%;
+            background: rgba(0,0,0,0.7);
+            text-align: center;
+            font-size: 8px;
+            padding: 2px 0;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: auto;
+        }
+
+        /* Batasan Tingkat Kelangkaan Sesuai Aturan Rating */
+        .rare-84-89 { border-color: #2ecc71; }
+        .rare-90-95 { border-color: #3498db; }
+        .rare-96-99 { border-color: #e91e63; }
+        
+        .rare-100 {
+            border-color: transparent;
+            background-image: linear-gradient(#111, #111), linear-gradient(135deg, #ff007f, #7f00ff, #00ffff, #ff007f);
+            background-origin: border-box;
+            background-clip: content-box, border-box;
+            animation: rainbowGlow 2s linear infinite;
+        }
+
+        @keyframes rainbowGlow {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        /* Panel Desain Vertikal Gabungan Ala Screenshot Referensi */
+        .control-panel {
+            background: #0c4a60;
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .rolls-left {
+            text-align: center;
+            font-size: 14px;
+            color: #e0e0e0;
+            font-weight: bold;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-main {
+            background: #ffeb3b;
+            color: #000;
+            box-shadow: 0 4px 0 #cddc39;
+        }
+        .btn-main:disabled {
+            background: #555;
+            color: #aaa;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .btn-sub {
+            background: #2196f3;
+            color: white;
+            font-size: 14px;
+            padding: 10px;
+        }
+
+        .sub-buttons {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+            font-size: 12px;
+            padding: 8px;
+        }
+
+        /* Tampilan Mini Roll di Dalam Panel Kontrol */
+        .mini-gacha-display {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 2px 0;
+        }
+
+        .mini-box {
+            background: #111;
+            border: 2px solid #fff;
+            border-radius: 6px;
+            padding: 6px;
+            font-size: 18px;
+            font-weight: 900;
+            text-align: center;
+            min-width: 60px;
+        }
+
+        /* Overlay Pilihan Pemain (Draft) */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 10;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .draft-title {
+            font-size: 18px;
+            font-weight: 900;
+            margin-bottom: 15px;
+            color: #ffeb3b;
+            text-align: center;
+        }
+
+        .choices-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 85%;
+            max-height: 75vh;
+            overflow-y: auto;
+        }
+
+        .choice-row {
+            background: #1e1e1e;
+            border: 3px solid #444;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .choice-row:hover { background: #333; }
+
+        .choice-rating {
+            font-size: 24px;
+            font-weight: 900;
+            width: 45px;
+        }
+        .choice-info {
+            flex-grow: 1;
+            margin-left: 10px;
+        }
+        .choice-name { font-weight: 700; font-size: 16px; }
+        .choice-meta { font-size: 12px; color: #aaa; }
+        .choice-flag { font-size: 24px; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="header-rating"><span id="overall-rating">0</span> Overall</div>
+
+        <div class="football-pitch" id="pitch-container">
+            <div class="pitch-row row-att">
+                <div class="slot card-empty" id="slot-LW" data-pos="LW">LW</div>
+                <div class="slot card-empty" id="slot-ST" data-pos="ST">ST</div>
+                <div class="slot card-empty" id="slot-RW" data-pos="RW">RW</div>
+            </div>
+            <div class="pitch-row row-mid">
+                <div class="slot card-empty" id="slot-LM" data-pos="LM">LM</div>
+                <div class="slot card-empty" id="slot-CM1" data-pos="CM">CM</div>
+                <div class="slot card-empty" id="slot-CM2" data-pos="CM">CM</div>
+                <div class="slot card-empty" id="slot-RM" data-pos="RM">RM</div>
+            </div>
+            <div class="pitch-row row-def">
+                <div class="slot card-empty" id="slot-LB" data-pos="LB">LB</div>
+                <div class="slot card-empty" id="slot-CB1" data-pos="CB">CB</div>
+                <div class="slot card-empty" id="slot-CB2" data-pos="CB">CB</div>
+                <div class="slot card-empty" id="slot-RB" data-pos="RB">RB</div>
+            </div>
+            <div class="pitch-row row-gk">
+                <div class="slot card-empty" id="slot-GK" data-pos="GK">GK</div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="rolls-left"><span id="rolls-count">12</span> Slot Tersisa</div>
+            
+            <button class="btn btn-main" id="btn-roll" disabled>PILIH SLOT DI LAPANGAN</button>
+            
+            <div class="mini-gacha-display">
+                <div class="mini-box" id="gacha-flag">🏳️</div>
+                <div class="mini-box" id="gacha-year">----</div>
+            </div>
+
+            <button class="btn btn-sub" id="btn-auto">AUTO REVEAL: OFF</button>
+            
+            <div class="sub-buttons">
+                <button class="btn btn-danger" id="btn-restart">RESTART</button>
+                <button class="btn btn-danger" id="btn-exit">EXIT</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="draft-overlay">
+        <div class="draft-title">PILIH 1 PEMAIN UNTUK POSISI <span id="target-pos-title">-</span></div>
+        <div class="choices-container" id="choices-list"></div>
+    </div>
+
+    <script>
+        // Database 10 Paket Era Piala Dunia (Rating Valid 84 - 100)
+        const worldCupEras = [
+            {
+                countryName: "Argentina", flag: "🇦🇷", year: 2022,
+                players: [
+                    { name: "L. Messi", rating: 100, pos: "RW" },
+                    { name: "E. Martinez", rating: 95, pos: "GK" },
+                    { name: "A. Di Maria", rating: 92, pos: "LW" },
+                    { name: "R. De Paul", rating: 88, pos: "CM" },
+                    { name: "J. Alvarez", rating: 86, pos: "ST" }
+                ]
+            },
+            {
+                countryName: "Brasil", flag: "🇧🇷", year: 2002,
+                players: [
+                    { name: "Ronaldo", rating: 100, pos: "ST" },
+                    { name: "Ronaldinho", rating: 98, pos: "LW" },
+                    { name: "Rivaldo", rating: 96, pos: "CM" },
+                    { name: "R. Carlos", rating: 94, pos: "LB" },
+                    { name: "Cafu", rating: 92, pos: "RB" }
+                ]
+            },
+            {
+                countryName: "Prancis", flag: "🇫🇷", year: 2018,
+                players: [
+                    { name: "K. Mbappé", rating: 99, pos: "RW" },
+                    { name: "A. Griezmann", rating: 95, pos: "CM" },
+                    { name: "N. Kanté", rating: 93, pos: "CM" },
+                    { name: "R. Varane", rating: 90, pos: "CB" },
+                    { name: "H. Lloris", rating: 88, pos: "GK" }
+                ]
+            },
+            {
+                countryName: "Spanyol", flag: "🇪🇸", year: 2010,
+                players: [
+                    { name: "A. Iniesta", rating: 98, pos: "CM" },
+                    { name: "Xavi H.", rating: 97, pos: "CM" },
+                    { name: "I. Casillas", rating: 95, pos: "GK" },
+                    { name: "C. Puyol", rating: 94, pos: "CB" },
+                    { name: "David Villa", rating: 93, pos: "ST" }
+                ]
+            },
+            {
+                countryName: "Jerman", flag: "🇩🇪", year: 2014,
+                players: [
+                    { name: "T. Müller", rating: 95, pos: "RM" },
+                    { name: "M. Neuer", rating: 95, pos: "GK" },
+                    { name: "Toni Kroos", rating: 94, pos: "CM" },
+                    { name: "P. Lahm", rating: 94, pos: "RB" },
+                    { name: "M. Hummels", rating: 92, pos: "CB" }
+                ]
+            },
+            {
+                countryName: "Italia", flag: "🇮🇹", year: 2006,
+                players: [
+                    { name: "F. Cannavaro", rating: 98, pos: "CB" },
+                    { name: "G. Buffon", rating: 97, pos: "GK" },
+                    { name: "A. Pirlo", rating: 96, pos: "CM" },
+                    { name: "F. Totti", rating: 93, pos: "ST" },
+                    { name: "G. Gattuso", rating: 89, pos: "CM" }
+                ]
+            },
+            {
+                countryName: "Uruguay", flag: "🇺🇾", year: 2010,
+                players: [
+                    { name: "D. Forlan", rating: 98, pos: "ST" },
+                    { name: "L. Suarez", rating: 94, pos: "ST" },
+                    { name: "E. Cavani", rating: 90, pos: "RM" },
+                    { name: "D. Lugano", rating: 87, pos: "CB" },
+                    { name: "F. Muslera", rating: 85, pos: "GK" }
+                ]
+            },
+            {
+                countryName: "Argentina", flag: "🇦🇷", year: 1986,
+                players: [
+                    { name: "Maradona", rating: 100, pos: "CM" },
+                    { name: "Valdano", rating: 91, pos: "ST" },
+                    { name: "Burruchaga", rating: 89, pos: "RM" },
+                    { name: "Ruggeri", rating: 88, pos: "CB" },
+                    { name: "Pumpido", rating: 85, pos: "GK" }
+                ]
+            },
+            {
+                countryName: "Inggris", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", year: 1966,
+                players: [
+                    { name: "B. Charlton", rating: 98, pos: "CM" },
+                    { name: "B. Moore", rating: 97, pos: "CB" },
+                    { name: "G. Hurst", rating: 94, pos: "ST" },
+                    { name: "G. Banks", rating: 93, pos: "GK" },
+                    { name: "M. Peters", rating: 87, pos: "LM" }
+                ]
+            },
+            {
+                countryName: "Brasil", flag: "🇧🇷", year: 1994,
+                players: [
+                    { name: "Romario", rating: 99, pos: "ST" },
+                    { name: "Bebeto", rating: 93, pos: "ST" },
+                    { name: "Dunga", rating: 91, pos: "CM" },
+                    { name: "Taffarel", rating: 88, pos: "GK" },
+                    { name: "Branco", rating: 86, pos: "LB" }
+                ]
+            }
+        ];
+
+        const fillerNames = ["Silva", "Gomez", "Santos", "Schmidt", "Rossi", "Muller", "Jones", "Baker"];
+
+        let squad = {};
+        let isAutoReveal = false;
+        let isRolling = false;
+        let selectedSlotId = null;
+
+        const btnRoll = document.getElementById("btn-roll");
+        const btnAuto = document.getElementById("btn-auto");
+        const btnRestart = document.getElementById("btn-restart");
+        const btnExit = document.getElementById("btn-exit");
+        
+        const draftOverlay = document.getElementById("draft-overlay");
+        const gachaFlag = document.getElementById("gacha-flag");
+        const gachaYear = document.getElementById("gacha-year");
+        
+        const choicesList = document.getElementById("choices-list");
+        const targetPosTitle = document.getElementById("target-pos-title");
+        const overallRatingEl = document.getElementById("overall-rating");
+        const rollsCountEl = document.getElementById("rolls-count");
+
+        const slotIds = ["slot-LW", "slot-ST", "slot-RW", "slot-LM", "slot-CM1", "slot-CM2", "slot-RM", "slot-LB", "slot-CB1", "slot-CB2", "slot-RB", "slot-GK"];
+
+        // Pasang fungsi klik manual pada semua slot di lapangan
+        slotIds.forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener("click", () => {
+                if (isRolling || squad[id]) return; // Jangan klik jika sedang di-roll atau sudah ada pemain
+                
+                // Hilangkan tanda aktif dari slot lain
+                slotIds.forEach(sId => document.getElementById(sId).classList.remove("slot-selected"));
+                
+                // Set slot ini sebagai target aktif
+                selectedSlotId = id;
+                el.classList.add("slot-selected");
+                
+                btnRoll.innerText = `ROLL UNTUK ${el.getAttribute("data-pos")}`;
+                btnRoll.disabled = false;
+            });
+        });
+
+        function getEmptySlots() {
+            return slotIds.filter(id => !squad[id]);
+        }
+
+        function updateOverallRating() {
+            const filledSlots = Object.keys(squad);
+            if (filledSlots.length === 0) {
+                overallRatingEl.innerText = "0";
+                return;
+            }
+            const sum = filledSlots.reduce((acc, id) => acc + squad[id].rating, 0);
+            overallRatingEl.innerText = Math.round(sum / filledSlots.length);
+        }
+
+        function updateControls() {
+            const emptySlots = getEmptySlots();
+            rollsCountEl.innerText = emptySlots.length;
+            
+            if (emptySlots.length === 0) {
+                btnRoll.innerText = "SQUAD SELESAI!";
+                btnRoll.disabled = true;
+                selectedSlotId = null;
+            } else if (!selectedSlotId) {
+                btnRoll.innerText = "PILIH SLOT DI LAPANGAN";
+                btnRoll.disabled = true;
+            }
+        }
+
+        function triggerRoll() {
+            if (!selectedSlotId || isRolling) return;
+
+            isRolling = true;
+            btnRoll.disabled = true;
+            const targetPos = document.getElementById(selectedSlotId).getAttribute("data-pos");
+            targetPosTitle.innerText = targetPos;
+
+            const selectedEra = worldCupEras[Math.floor(Math.random() * worldCupEras.length)];
+
+            let counter = 0;
+            const interval = setInterval(() => {
+                const randomEraVisual = worldCupEras[Math.floor(Math.random() * worldCupEras.length)];
+                gachaFlag.innerText = randomEraVisual.flag;
+                gachaYear.innerText = Math.floor(Math.random() * (2026 - 1966) + 1966);
+                counter++;
+
+                if (counter > 12) {
+                    clearInterval(interval);
+                    
+                    gachaFlag.innerText = selectedEra.flag;
+                    gachaYear.innerText = selectedEra.year;
+
+                    setTimeout(() => {
+                        generateDraftChoices(selectedEra, targetPos);
+                    }, 600);
+                }
+            }, 80);
+        }
+
+        function generateDraftChoices(era, targetPos) {
+            choicesList.innerHTML = "";
+            
+            let pool = era.players.filter(p => p.pos === targetPos);
+            let otherPlayers = era.players.filter(p => p.pos !== targetPos);
+            pool = pool.concat(otherPlayers);
+
+            while (pool.length < 5) {
+                const randomRating = Math.floor(Math.random() * (87 - 84 + 1)) + 84;
+                const randomName = fillerNames[Math.floor(Math.random() * fillerNames.length)];
+                pool.push({ name: randomName, rating: randomRating, pos: targetPos });
+            }
+
+            const final5Choices = pool.slice(0, 5);
+
+            if (isAutoReveal) {
+                final5Choices.sort((a, b) => b.rating - a.rating);
+                selectPlayer(final5Choices[0], era.flag);
+                return;
+            }
+
+            final5Choices.forEach(player => {
+                let borderClass = "rare-84-89";
+                if (player.rating === 100) borderClass = "rare-100";
+                else if (player.rating >= 96) borderClass = "rare-96-99";
+                else if (player.rating >= 90) borderClass = "rare-90-95";
+
+                const row = document.createElement("div");
+                row.className = `choice-row ${borderClass}`;
+                row.innerHTML = `
+                    <div class="choice-rating">${player.rating}</div>
+                    <div class="choice-info">
+                        <div class="choice-name">${player.name}</div>
+                        <div class="choice-meta">${player.pos} • ${era.countryName} (${era.year})</div>
+                    </div>
+                    <div class="choice-flag">${era.flag}</div>
+                `;
+                
+                row.addEventListener("click", () => {
+                    selectPlayer(player, era.flag);
+                });
+                
+                choicesList.appendChild(row);
+            });
+
+            draftOverlay.style.display = "flex";
+        }
+
+        function selectPlayer(player, flag) {
+            draftOverlay.style.display = "none";
+            
+            squad[selectedSlotId] = { ...player, country: flag };
+            const slotEl = document.getElementById(selectedSlotId);
+            slotEl.className = "slot player-card";
+
+            if (player.rating === 100) slotEl.classList.add("rare-100");
+            else if (player.rating >= 96) slotEl.classList.add("rare-96-99");
+            else if (player.rating >= 90) slotEl.classList.add("rare-90-95");
+            else slotEl.classList.add("rare-84-89");
+
+            slotEl.innerHTML = `
+                <div class="card-top">
+                    <span class="card-rating">${player.rating}</span>
+                    <div class="card-pos-flag">
+                        <span>${flag}</span>
+                        <span>${player.pos}</span>
+                    </div>
+                </div>
+                <div class="card-avatar">
+                    <div class="roblox-head"></div>
+                </div>
+                <div class="card-name">${player.name}</div>
+            `;
+
+            slotEl.classList.remove("slot-selected");
+            selectedSlotId = null;
+            
+            updateOverallRating();
+            updateControls();
+            isRolling = false;
+
+            // Jika AUTO REVEAL menyala, otomatis cari slot kosong berikutnya secara acak
+            if (isAutoReveal) {
+                const remaining = getEmptySlots();
+                if (remaining.length > 0) {
+                    selectedSlotId = remaining[0];
+                    document.getElementById(selectedSlotId).classList.add("slot-selected");
+                    setTimeout(triggerRoll, 400);
+                }
+            }
+        }
+
+        function restartGame() {
+            squad = {};
+            selectedSlotId = null;
+            slotIds.forEach(id => {
+                const slotEl = document.getElementById(id);
+                const originalPos = slotEl.getAttribute("data-pos");
+                slotEl.className = "slot card-empty";
+                slotEl.innerHTML = originalPos;
+            });
+            gachaFlag.innerText = "🏳️";
+            gachaYear.innerText = "----";
+            updateOverallRating();
+            updateControls();
+            isRolling = false;
+        }
+
+        btnRoll.addEventListener("click", triggerRoll);
+
+        btnAuto.addEventListener("click", () => {
+            isAutoReveal = !isAutoReveal;
+            btnAuto.innerText = `AUTO REVEAL: ${isAutoReveal ? "ON" : "OFF"}`;
+            btnAuto.style.background = isAutoReveal ? "#2ecc71" : "#2196f3";
+            
+            if (isAutoReveal && !isRolling) {
+                const remaining = getEmptySlots();
+                if (remaining.length > 0) {
+                    selectedSlotId = remaining[0];
+                    document.getElementById(selectedSlotId).classList.add("slot-selected");
+                    triggerRoll();
+                }
+            }
+        });
+
+        btnRestart.addEventListener("click", restartGame);
+        btnExit.addEventListener("click", () => {
+            if (confirm("Apakah Anda ingin mereset susunan tim?")) {
+                restartGame();
+            }
+        });
+
+        updateControls();
+    </script>
+</body>
+</html>
